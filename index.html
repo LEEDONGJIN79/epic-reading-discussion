@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko" style="--type: var(--brick);"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리는 어떻게 읽는 사람들일까?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&amp;family=Gowun+Batang:wght@400;700&amp;family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F0DF; --ink:#1F1F1C; --brick:#C95B43;
+  --green:#6F8E73; --blue:#4F7FAE; --mustard:#D8AA55;
+  --lav:#8872A8; --salmon:#DF816F; --gray:#8E887D;
+  --P:#C06B54; --I:#5F8074; --C:#7B6A9C; --E:#5878A0;
+  --type:#C95B43;
+  --hand:'Gaegu', system-ui, -apple-system, sans-serif;
+  --kr:'Gowun Batang', 'Gaegu', serif;
+  --lt:'EB Garamond', Georgia, serif;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--kr);
+  font-size:clamp(17px,1.9vw,22px); line-height:1.5;
+  position:relative; overflow-x:hidden;
+}
+body::before{ /* 종이 결 */
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; mix-blend-mode:multiply; opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.app{position:relative; z-index:1; min-height:100%; display:flex; flex-direction:column;}
+
+/* ── 상단바 ── */
+.topbar{position:fixed; top:0; left:0; right:0; z-index:8;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  gap:10px; padding:10px clamp(12px,3vw,26px);
+  background:linear-gradient(var(--paper) 65%, rgba(247,240,223,0)); }
+.escape{justify-self:start; font-family:var(--kr); font-weight:700; font-size:clamp(15px,1.7vw,19px);
+  background:transparent; border:0; color:var(--gray); cursor:pointer; padding:6px 4px; display:none;}
+.escape.show{display:inline-block;}
+.pills{justify-self:center; display:none; gap:clamp(6px,1vw,12px);}
+.pills.show{display:flex;}
+.pill{font-family:var(--kr); font-weight:700; font-size:clamp(13px,1.5vw,17px);
+  color:var(--gray); background:transparent; border:2px solid transparent; border-radius:11px 9px 12px 8px;
+  padding:5px 11px; cursor:pointer; white-space:nowrap;}
+.pill.active{color:#FCF8EF; background:var(--type); border-color:var(--type);}
+.spacer{}
+
+/* ── 무대 ── */
+.stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; gap:clamp(10px,1.6vh,18px);
+  padding:clamp(78px,10vh,104px) clamp(20px,5vw,52px) clamp(92px,12vh,116px);}
+
+/* 손글씨 밑줄 */
+.uline{display:block; width:min(340px,78%); height:11px; margin:6px auto 0; overflow:visible;}
+.uline path{fill:none; stroke:var(--brick); stroke-width:3; stroke-linecap:round;}
+.blank{display:inline-block; min-width:62px; border-bottom:2.5px solid currentColor; margin:0 .12em; transform:translateY(-.06em);}
+
+/* ── 화면1 : 유형 선택 ── */
+.s1kicker{font-family:var(--lt); font-style:italic; letter-spacing:.06em; color:var(--brick); font-size:clamp(18px,2.2vw,26px);}
+.cover{font-family:var(--hand);}
+.s1title{font-size:clamp(28px,4.6vw,52px); font-weight:700; line-height:1.18;}
+.s1guide{color:var(--gray); font-size:clamp(17px,2vw,23px); margin-top:-2px;}
+.grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px,2.4vw,26px);
+  width:min(880px,100%); margin-top:clamp(6px,1.5vh,16px);}
+.tcard{position:relative; border:3px solid var(--cc); background:rgba(252,248,239,.45);
+  border-radius:20px 15px 22px 14px; padding:clamp(18px,3vw,32px) clamp(14px,2.5vw,26px);
+  cursor:pointer; transition:transform .13s ease, box-shadow .13s ease; }
+.tcard:hover{transform:translateY(-3px) rotate(-.5deg); box-shadow:0 8px 0 -4px var(--cc);}
+.tcard:active{transform:translateY(0);}
+.tcard .let{font-family:var(--lt); font-style:italic; font-size:clamp(38px,6vw,60px); color:var(--cc); line-height:.9;}
+.tcard .nm{font-size:clamp(26px,3.6vw,40px); font-weight:700; margin-top:.06em;}
+.tcard .tg{color:var(--gray); font-size:clamp(15px,1.9vw,21px);}
+
+/* ── 공통 라벨 ── */
+.toplabel{font-family:var(--kr); font-weight:700; font-size:clamp(16px,1.9vw,22px);
+  color:var(--type); border:2.5px solid var(--type); border-radius:12px 10px 13px 9px; padding:4px 16px;}
+.tape{width:84px; height:20px; background:var(--type); opacity:.85; transform:rotate(-2.5deg);
+  border-radius:3px; margin-bottom:4px;}
+
+/* ── 화면2 : 정체성 ── */
+.bigletter{font-family:var(--lt); font-style:italic; font-size:clamp(46px,8vw,84px); color:var(--type); line-height:.9;}
+.tname{font-size:clamp(34px,5vw,56px); font-weight:700; line-height:1;}
+.ttag{color:var(--gray); font-size:clamp(17px,2.1vw,24px); margin-top:-2px;}
+.s2title{font-size:clamp(24px,3.4vw,40px); font-weight:700; margin-top:clamp(6px,1.4vh,14px); line-height:1.2;}
+.s2lines{max-width:760px; font-size:clamp(17px,2.1vw,24px); line-height:1.85; color:#3a342c;}
+.badge{max-width:680px; margin-top:clamp(8px,1.6vh,16px); color:var(--type);
+  font-size:clamp(18px,2.3vw,26px); font-weight:700; line-height:1.4;}
+.badge::before{content:"“";} .badge::after{content:"”";}
+
+/* ── 화면3 : 목표 ── */
+.goal{font-size:clamp(23px,3.4vw,40px); font-weight:700; line-height:1.22; max-width:820px;}
+.finds{display:flex; flex-direction:column; gap:clamp(8px,1.4vh,14px);
+  width:min(720px,100%); margin-top:clamp(6px,1.4vh,14px); text-align:left;}
+.find{display:flex; gap:12px; align-items:flex-start; font-size:clamp(17px,2.1vw,24px); line-height:1.45;}
+.find .star{color:var(--type); font-size:1.1em; flex:none; line-height:1.4;}
+.find b{font-weight:700;}
+.result{width:min(720px,100%); margin-top:clamp(10px,1.8vh,18px);
+  border:3px solid var(--type); border-radius:16px 13px 18px 12px; background:rgba(255,253,247,.6);
+  padding:clamp(14px,2.4vw,22px);}
+.resultlab{font-size:clamp(15px,1.8vw,20px); color:var(--type); font-weight:700;}
+.resulttext{font-size:clamp(21px,2.9vw,32px); font-weight:700; margin-top:6px; line-height:1.35;}
+
+/* ── 화면4 : 질문 ── */
+.qhead{font-size:clamp(22px,3.2vw,38px); font-weight:700; line-height:1.22;}
+.qlist{list-style:none; width:min(820px,100%); display:flex; flex-direction:column;
+  gap:clamp(8px,1.3vh,13px); margin-top:clamp(6px,1.4vh,14px); text-align:left;}
+.q{display:flex; gap:14px; align-items:center; cursor:pointer;
+  border:2.5px solid transparent; border-radius:15px 12px 16px 12px; padding:11px 14px;
+  background:rgba(252,248,239,.4); transition:box-shadow .12s, background .12s;}
+.qn{flex:none; width:38px; height:38px; display:grid; place-items:center; font-weight:700;
+  font-size:clamp(18px,2.2vw,23px); color:var(--type); border:2.5px solid var(--type);
+  border-radius:50% 47% 52% 50%/52% 50% 48% 50%;}
+.qt{font-size:clamp(17px,2.15vw,24px); line-height:1.4;}
+.q.is-chosen{background:#FFFDF7; box-shadow:0 0 0 2.5px var(--type); transform:rotate(-.3deg);}
+.q.is-chosen .qn{background:var(--type); color:#FCF8EF;}
+.qhint{color:var(--gray); font-size:clamp(15px,1.8vw,21px); margin-top:clamp(4px,1vh,10px);}
+.qown{cursor:text;}
+.qinput{flex:1; min-width:0; font-family:var(--kr); font-size:clamp(17px,2.15vw,24px); color:var(--ink);
+  background:transparent; border:0; border-bottom:2px dashed var(--gray); padding:4px 2px 5px; outline:none;}
+.qinput::placeholder{color:var(--gray); opacity:.85;}
+.qown.is-chosen .qinput{border-bottom-color:var(--type); border-bottom-style:solid;}
+
+/* ── 화면5 : 말하기 (혼자 입 떼기) ── */
+.t5head{font-size:clamp(24px,3.4vw,40px); font-weight:700;}
+.t5sub{font-size:clamp(17px,2.1vw,24px); color:#3a342c;}
+.picked{width:min(770px,100%); margin-top:clamp(8px,1.6vh,16px);
+  border:2.5px solid var(--type); background:rgba(255,253,247,.7);
+  border-radius:16px 13px 18px 12px; padding:clamp(12px,2vw,18px) clamp(14px,2.4vw,22px);
+  display:flex; flex-direction:column; gap:5px; text-align:left;}
+.picked-lab{font-size:clamp(14px,1.7vw,19px); font-weight:700; color:var(--type);}
+.picked-q{font-size:clamp(18px,2.4vw,27px); font-weight:700; line-height:1.35; display:flex; gap:9px; align-items:baseline;}
+.picked-n{flex:none; font-family:var(--lt); font-style:italic; color:var(--type); font-size:.92em;}
+.picked--empty{border-style:dashed; border-color:var(--gray); align-items:flex-start; gap:10px;}
+.picked--empty .picked-q{color:var(--gray); font-weight:400; display:block;}
+.picked-go{font-family:var(--kr); font-weight:700; font-size:clamp(15px,1.8vw,21px);
+  color:#FCF8EF; background:var(--type); border:0; border-radius:11px 9px 12px 9px;
+  padding:7px 16px; cursor:pointer;}
+.talk{width:min(770px,100%); display:flex; flex-direction:column; gap:clamp(14px,2.6vh,24px);
+  margin-top:clamp(12px,2vh,20px); text-align:left;}
+.tstep{display:flex; gap:14px; align-items:flex-start;}
+.tnum{flex:none; width:42px; height:42px; display:grid; place-items:center;
+  font-family:var(--lt); font-style:italic; font-size:27px; color:#FCF8EF; background:var(--type);
+  border-radius:50% 47% 53% 50%/52% 50% 48% 50%; line-height:1;}
+.tbody{flex:1;}
+.tlab{font-size:clamp(19px,2.4vw,27px); font-weight:700;
+  border-bottom:2.5px solid var(--type); display:inline-block; padding-bottom:2px; margin-bottom:10px;}
+.tguide{font-size:clamp(16px,2vw,23px); line-height:1.5; color:#3a342c; margin-bottom:10px;}
+.tguide b{color:var(--ink); font-weight:700;}
+.exwrap{position:relative; border:2px solid var(--rule,#ddd5c6); border-left:3px solid var(--type);
+  background:rgba(255,253,247,.55); border-radius:12px 10px 13px 9px; padding:14px 16px 13px;}
+.extag{display:inline-block; font-size:clamp(13px,1.5vw,17px); font-weight:700; color:#FCF8EF;
+  background:var(--type); border-radius:8px 6px 9px 6px; padding:2px 11px; margin-bottom:9px;}
+.exlines{display:flex; flex-direction:column; gap:9px;}
+.exline{font-size:clamp(16px,2.05vw,23px); line-height:1.55; color:#2c2620; font-style:italic;}
+.exline::before{content:"“"; color:var(--gray);}
+.exline::after{content:"”"; color:var(--gray);}
+.exline .blank{font-style:normal;}
+.beats{list-style:none; display:flex; flex-direction:column; gap:10px;}
+.beats li{font-size:clamp(17px,2.2vw,24px); line-height:1.5;}
+.bk{display:inline-block; font-weight:700; color:var(--brick); min-width:4.8em;}
+.beats li.key .bk{color:var(--type);}
+.beats li.key b{color:var(--type);}
+.saynote{margin-top:11px; color:var(--gray); font-size:clamp(14px,1.7vw,20px); line-height:1.5;}
+.blank.wide{min-width:128px;}
+
+/* ── 하단 내비 ── */
+.nav{position:fixed; bottom:0; left:0; right:0; z-index:8;
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  padding:12px clamp(14px,4vw,40px) max(12px,env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(247,240,223,0), var(--paper) 45%);}
+.btn{font-family:var(--kr); font-weight:700; font-size:clamp(17px,2.1vw,24px);
+  padding:.46em 1.2em; border:2.5px solid var(--ink); background:transparent; color:var(--ink);
+  border-radius:15px 12px 16px 11px; cursor:pointer; transition:transform .1s;}
+.btn:active{transform:translateY(1px);}
+.btn--go{background:var(--type); border-color:var(--type); color:#FCF8EF;}
+.btn--ghost{border-color:var(--gray); color:var(--gray);}
+.btn[hidden]{display:none;}
+
+@media (max-width:560px){
+  .grid{grid-template-columns:1fr;}
+  .pill{padding:4px 8px;}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button class="escape" id="escape" onclick="backToSelect()">← 유형 다시 고르기</button>
+    <div class="pills" id="pills"></div>
+    <div class="spacer"></div>
+  </div>
+
+  <main class="stage cover" id="stage">
+    <div class="s1kicker">EPIC 독서토론</div>
+    <h1 class="s1title">우리는 어떻게 읽는 사람들일까?<svg class="uline" viewBox="0 0 320 12" preserveAspectRatio="none"><path d="M3,7 C70,2 130,11 192,6 S280,3 317,7"></path></svg></h1>
+    <div class="s1guide">우리 모둠의 유형을 눌러봐</div>
+    <div class="grid">
+      
+        <div class="tcard" style="--cc:var(--E)" onclick="selectType(&#39;E&#39;)">
+          <div class="let">E</div>
+          <div class="nm">탐험가</div>
+          <div class="tg">이야기 너머로</div>
+        </div>
+        <div class="tcard" style="--cc:var(--P)" onclick="selectType(&#39;P&#39;)">
+          <div class="let">P</div>
+          <div class="nm">공감러</div>
+          <div class="tg">인물의 마음으로</div>
+        </div>
+        <div class="tcard" style="--cc:var(--I)" onclick="selectType(&#39;I&#39;)">
+          <div class="let">I</div>
+          <div class="nm">분석가</div>
+          <div class="tg">이야기의 짜임으로</div>
+        </div>
+        <div class="tcard" style="--cc:var(--C)" onclick="selectType(&#39;C&#39;)">
+          <div class="let">C</div>
+          <div class="nm">성찰가</div>
+          <div class="tg">내 삶으로</div>
+        </div>
+    </div></main>
+
+  <nav class="nav" id="nav">
+    <button class="btn btn--ghost" id="prev" onclick="prev()" hidden="">← 이전</button>
+    <button class="btn btn--go" id="next" onclick="next()" hidden="">다음 →</button>
+  </nav>
+</div>
+
+<script>
+const UL = '<svg class="uline" viewBox="0 0 320 12" preserveAspectRatio="none"><path d="M3,7 C70,2 130,11 192,6 S280,3 317,7"/></svg>';
+const blanks = s => s.replace(/_+/g, '<span class="blank"></span>');
+const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const TYPES = {
+  P:{ name:'공감러', letter:'P', tag:'인물의 마음으로', color:'var(--P)',
+    s2t:'우리는 마음을 읽는 사람들',
+    s2:['우리는 인물의 마음 곁에 머물며 읽어.',
+        '남들이 그냥 넘긴 장면에서, 우리는 한 사람의 떨림을 느껴.',
+        '주인공이 말하지 않은 슬픔, 악역의 숨은 사정까지 —',
+        '우리는 글자 뒤에 있는 <b>마음</b>을 읽어내는 사람들이야.'],
+    badge:'작가가 차마 다 쓰지 못한 감정을, 우리는 안다.',
+    goal:'한 인물의 마음을, <b>장면까지 파고들어</b> 끝까지 따라가 보기.',
+    finds:['그 인물의 <b>말로 드러나지 않은 진짜 감정</b> 짚어내기',
+           '그 감정이 <b>터져 나온 장면 한 곳</b>을 찾고, <b>왜 하필 거기였는지</b> 따져보기',
+           '그래서 그 마음이 사실은 <b>무엇이었는지</b> — 한 단어로 뭉치지 말고 정확하게'],
+    result:'이 소설은 결국, ____ 사람의 ____ 마음에 대한 이야기다.',
+    q:['가장 마음이 가는 인물은 누구야? 왜 하필 그 사람이야?',
+       '가장 이해되지 않는 행동을 한 인물은? 그래도 그 마음을 변호한다면?',
+       '딱 한 명에게 말을 걸 수 있다면, 누구에게 무슨 말을 해주고 싶어?',
+       '가장 외로워 보였던 인물은? 곁에 누가 있었다면 달라졌을까?',
+       '미웠다가 이해된 인물이 있어? 어느 장면에서?'],
+    scene:'그 인물의 마음이 흔들린',
+    why:['이 질문으로 얘기하면, <b>____</b> 인물의 마음을 더 깊이 들여다볼 수 있을 것 같아.',
+         '특히 <b>____</b> 부분을, 친구들은 어떻게 느꼈는지 궁금해서 골랐어.'] },
+
+  I:{ name:'분석가', letter:'I', tag:'이야기의 짜임으로', color:'var(--I)',
+    s2t:'우리는 짜임을 꿰뚫는 사람들',
+    s2:['우리는 이야기가 어떻게 만들어졌는지를 봐.',
+        '작가가 왜 하필 그 단어를 골랐는지, 왜 거기서 이야기를 끊었는지.',
+        '남들이 줄거리를 따라갈 때, 우리는 그 아래 숨은 <b>설계도</b>를 읽어.',
+        '복선을 눈치채고, 빈틈을 발견하는 사람들이야.'],
+    badge:'좋은 독자는 많아도, 작가의 의도를 읽는 독자는 드물다.',
+    goal:'작가의 장치 하나를, <b>효과까지 파고들어</b> 꿰뚫어 보기.',
+    finds:['작가가 <b>일부러 심어둔 장치 하나</b> 찾기 (복선·상징·반복·구성)',
+           '그게 <b>어디에 놓였는지</b>, 그리고 <b>무슨 효과를 위해</b> 거기 있는지 밝히기',
+           '그 장치를 <b>빼버린다면 작품이 어떻게 무너지는지</b>로 그 무게 확인하기'],
+    result:'작가는 결국 ____를 통해 ____를 말하고 있다.',
+    q:['작가가 일부러 숨겨놨다고 느낀 장치가 있어? 어디서 눈치챘어?',
+       '딱 한 문장만 남기고 다 지운다면, 어떤 문장을 남길래? 왜?',
+       '결말을 다르게 썼어도 됐을까, 이 결말이어야만 했을까?',
+       '제목을 다시 짓는다면? 작가의 제목과 뭐가 달라?',
+       '가장 ‘수상한’ 부분은 어디야? 뭔가 더 있을 것 같은 데.'],
+    scene:'작가가 공들인, 혹은 수상한',
+    why:['이 질문을 파보면, 작가가 <b>____</b>를 왜 그렇게 썼는지 풀릴 것 같아서 골랐어.',
+         '<b>____</b>를 두고 친구들 해석이 갈릴 것 같아서, 그게 흥미로울 것 같아.'] },
+
+  C:{ name:'성찰가', letter:'C', tag:'내 삶으로', color:'var(--C)',
+    s2t:'우리는 나에게로 돌아오는 사람들',
+    s2:['우리는 소설을 읽다가 자꾸 멈춰.',
+        '그 인물의 선택 앞에서 ‘나라면 어땠을까’를 생각하고,',
+        '한 문장을 내 삶에 가만히 대어봐.',
+        '남들이 이야기를 덮을 때, 우리는 그 이야기를 <b>품고</b> 나가는 사람들이야.'],
+    badge:'한 권의 책이 한 사람을 바꾼다면, 그건 우리 같은 독자에게서다.',
+    goal:'한 장면을, <b>내 경험까지 파고들어</b> 내 이야기로 바꿔 읽기.',
+    finds:['내 삶과 <b>닿은 장면 하나</b> 고르기',
+           '그게 <b>내 어떤 경험·고민과</b> 닿는지, <b>그때의 나와 지금이 어떻게 다른지</b> 살피기',
+           '그래서 이 작품이 나에게 <b>진짜로 던지는 물음 하나</b> 길어 올리기'],
+    result:'이 이야기는 결국 나에게 ____를 비추고, ____를 묻는다.',
+    q:['어떤 장면이 네 얘기처럼 느껴졌어? 어떤 점에서?',
+       '나라면 그 상황에서 같은 선택을 했을까? 어디서 갈렸을까?',
+       '이 이야기가 너한테 던진 질문을 한 문장으로 만든다면?',
+       '마음에 남은 한 문장은? 그게 왜 너한테 걸렸을까?',
+       '이 작품을 누구에게 권하고 싶어? 그 사람의 어떤 점 때문에?'],
+    scene:'내 삶과 포개진',
+    why:['이 질문은 내 <b>____</b> 경험이랑 닿아 있어서, 그 얘기를 나눠보고 싶어 골랐어.',
+         '친구들은 <b>____</b> 상황에서 어떤 선택을 할지 들어보고 싶어서.'] },
+
+  E:{ name:'탐험가', letter:'E', tag:'이야기 너머로', color:'var(--E)',
+    s2t:'우리는 이야기 너머로 가는 사람들',
+    s2:['우리는 작가가 닫아둔 문을 열어.',
+        '‘이 다음엔 어떻게 됐을까’, ‘다른 선택을 했다면’ —',
+        '끝난 이야기에서 새로운 이야기를 시작하지.',
+        '남들이 쓰인 것만 읽을 때, 우리는 <b>쓰이지 않은 것</b>까지 상상하는 사람들이야.'],
+    badge:'이야기는 마지막 장에서 끝나지만, 우리의 이야기는 거기서 시작된다.',
+    goal:'한 갈림길을, <b>이유까지 파고들어</b> 이야기를 다시 써보기.',
+    finds:['이야기를 바꿀 <b>결정적 갈림길 한 곳</b> 찾기',
+           '<b>만약 거기서 어떻게 달라지면</b>, 그리고 <b>왜 하필 그 지점이 결정적인지</b> 밝히기',
+           '그 상상이 거꾸로 <b>원래 이야기의 무엇을 드러내는지</b>까지 가보기'],
+    result:'무엇을 바꿔도 결국 남는 건, ____였다.',
+    q:['이야기가 끝난 다음 날, 인물들에겐 무슨 일이 일어날까?',
+       '주인공이 한 장면에서 다른 선택을 했다면, 이야기는 어디로?',
+       '이 사건이 우리 학교에서 벌어졌다면 어떻게 달랐을까?',
+       '영화·웹툰으로 만든다면, 어느 장면을 가장 먼저 펼칠래?',
+       '이 세계에 딱 하나를 더 넣는다면? 그럼 뭐가 바뀔까?'],
+    scene:'다르게 흘러갈 수 있던',
+    why:['이 질문으로 <b>____</b>를 상상해보면 재밌을 것 같아서 골랐어.',
+         '<b>____</b>가 달라지면 어떻게 될지, 친구들 상상이랑 비교해보고 싶어서.'] },
+};
+const ORDER = ['E','P','I','C'];
+const STEPS = [null,null,'우리는','목표','질문','말하기']; // index = screen
+const state = { type:null, screen:1, chosenQ:new Set(), ownText:'' };
+
+const stage = document.getElementById('stage');
+const pillsEl = document.getElementById('pills');
+const escapeEl = document.getElementById('escape');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+
+function selectType(k){ state.type=k; state.screen=2; state.chosenQ=new Set(); state.ownText=''; render(); }
+function go(n){ state.screen=n; render(); }
+function prev(){ if(state.screen>2) go(state.screen-1); else backToSelect(); }
+function next(){ if(state.screen<5) go(state.screen+1); else backToSelect(); }
+function backToSelect(){ state.type=null; state.screen=1; render(); }
+function chooseQ(i){
+  if(state.chosenQ.has(i)){ state.chosenQ.delete(i); render(); return; }
+  state.chosenQ.add(i);
+  const ownSel = state.ownText.trim()?1:0;
+  while(state.chosenQ.size + ownSel > 2){ const first=state.chosenQ.values().next().value; state.chosenQ.delete(first); }
+  render();
+}
+function markOwn(el){          // 직접쓰기: 전체 재렌더 없이 처리(한글 입력 보호)
+  state.ownText = el.value;
+  const on = !!el.value.trim();
+  if(on){ while(state.chosenQ.size + 1 > 2){ const first=state.chosenQ.values().next().value; state.chosenQ.delete(first);
+            const r=document.getElementById('qrow'+first); if(r) r.classList.remove('is-chosen'); } }
+  const ownRow=document.getElementById('qrowown'); if(ownRow) ownRow.classList.toggle('is-chosen', on);
+}
+
+function render(){
+  const t = state.type ? TYPES[state.type] : null;
+  document.documentElement.style.setProperty('--type', t ? t.color : 'var(--brick)');
+
+  // 상단 칩
+  if(t){
+    escapeEl.classList.add('show'); pillsEl.classList.add('show');
+    pillsEl.innerHTML = [2,3,4,5].map(n =>
+      `<button class="pill ${state.screen===n?'active':''}" onclick="go(${n})">${STEPS[n]}</button>`).join('');
+  } else { escapeEl.classList.remove('show'); pillsEl.classList.remove('show'); pillsEl.innerHTML=''; }
+
+  stage.innerHTML = state.screen===1 ? screen1() : screenType(t);
+  stage.className = 'stage' + (state.screen===1 ? ' cover' : '');
+  window.scrollTo(0,0);
+
+  // 내비
+  if(state.screen===1){ prevBtn.hidden=true; nextBtn.hidden=true; }
+  else{
+    prevBtn.hidden=false; nextBtn.hidden=false;
+    prevBtn.textContent = state.screen===2 ? '← 유형 고르기' : '← 이전';
+    if(state.screen===5){ nextBtn.textContent='처음으로 ↺'; nextBtn.className='btn btn--ghost'; }
+    else{ nextBtn.textContent='다음 →'; nextBtn.className='btn btn--go'; }
+  }
+}
+
+function screen1(){
+  return `
+    <div class="s1kicker">EPIC 독서토론</div>
+    <h1 class="s1title">우리는 어떻게 읽는 사람들일까?${UL}</h1>
+    <div class="s1guide">우리 모둠의 유형을 눌러봐</div>
+    <div class="grid">
+      ${ORDER.map(k=>{const t=TYPES[k];return `
+        <div class="tcard" style="--cc:${t.color}" onclick="selectType('${k}')">
+          <div class="let">${t.letter}</div>
+          <div class="nm">${t.name}</div>
+          <div class="tg">${t.tag}</div>
+        </div>`;}).join('')}
+    </div>`;
+}
+
+function screenType(t){
+  if(state.screen===2){
+    return `
+      <div class="tape"></div>
+      <div class="bigletter">${t.letter}</div>
+      <h1 class="tname">${t.name}</h1>
+      <div class="ttag">${t.tag}</div>
+      <h2 class="s2title">${t.s2t}${UL}</h2>
+      <div class="s2lines">${t.s2.map(l=>`<div>${l}</div>`).join('')}</div>
+      <div class="badge">${t.badge}</div>`;
+  }
+  if(state.screen===3){
+    return `
+      <div class="toplabel">오늘 우리의 목표</div>
+      <h2 class="goal">${t.goal}${UL}</h2>
+      <div class="finds">${t.finds.map(f=>`<div class="find"><span class="star">✦</span><span>${f}</span></div>`).join('')}</div>
+      <div class="result">
+        <div class="resultlab">끝나면, 우리만의 한 문장</div>
+        <div class="resulttext">${blanks(t.result)}</div>
+      </div>`;
+  }
+  if(state.screen===4){
+    const ownOn = !!state.ownText.trim();
+    return `
+      <h2 class="qhead">이야기하고 싶은 질문을 <b>한두 개</b> 골라,<br>돌아가며 이야기해보자${UL}</h2>
+      <ol class="qlist">
+        ${t.q.map((q,i)=>`
+          <li class="q ${state.chosenQ.has(i)?'is-chosen':''}" id="qrow${i}" onclick="chooseQ(${i})">
+            <span class="qn">${i+1}</span><span class="qt">${q}</span>
+          </li>`).join('')}
+        <li class="q qown ${ownOn?'is-chosen':''}" id="qrowown" onclick="document.getElementById('qowninput').focus()">
+          <span class="qn">✎</span>
+          <input class="qinput" id="qowninput" type="text" maxlength="60" value="${esc(state.ownText)}"
+            placeholder="6. 내가 이야기하고 싶은 질문을 직접 쓰기" oninput="markOwn(this)">
+        </li>
+      </ol>
+      <div class="qhint">고른 질문에 동그라미! (직접 쓴 질문 포함, 최대 두 개) 그다음 ‘말하기’로 →</div>`;
+  }
+  // screen 5
+  const picks = [...state.chosenQ].map(i=>({n:String(i+1), q:t.q[i]}));
+  if(state.ownText.trim()) picks.push({n:'✎', q:state.ownText.trim()});
+  const pickedBox = picks.length
+    ? `<div class="picked"><span class="picked-lab">내가 고른 질문</span>${
+        picks.map(p=>`<div class="picked-q"><span class="picked-n">${p.n}</span>${esc(p.q)}</div>`).join('')
+      }</div>`
+    : `<div class="picked picked--empty"><span class="picked-q">‘질문’ 화면에서 이야기할 질문을 한두 개 골라봐.</span><button class="picked-go" onclick="go(4)">질문 고르러 가기 →</button></div>`;
+  return `
+    <h2 class="t5head">이렇게 말해보자${UL}</h2>
+    <div class="t5sub">짧게 끝내지 말고, 한 걸음씩.</div>
+    ${pickedBox}
+    <div class="talk">
+      <div class="tstep">
+        <div class="tnum">1</div>
+        <div class="tbody">
+          <div class="tlab">이 질문을 고른 이유</div>
+          <div class="tguide">이 질문으로 토론하면 <b>뭐가 좋을지·궁금할지</b>, 기대를 말해보자.</div>
+          <div class="exwrap">
+            <span class="extag">예시</span>
+            <div class="exlines">${t.why.map(w=>`<div class="exline">${blanks(w)}</div>`).join('')}</div>
+          </div>
+        </div>
+      </div>
+      <div class="tstep">
+        <div class="tnum">2</div>
+        <div class="tbody">
+          <div class="tlab">질문에 대한 내 생각</div>
+          <ol class="beats">
+            <li><span class="bk">내 생각</span> 나는 <span class="blank"></span>라고 봐.</li>
+            <li><span class="bk">왜냐하면</span> 그렇게 본 건 <span class="blank"></span> 때문이야.</li>
+            <li class="key"><span class="bk">장면으로</span> 특히 <b>${t.scene}</b> 장면에서 그랬어.</li>
+            <li><span class="bk">그래서</span> 그러니까 결국 <span class="blank"></span> 아닐까?</li>
+          </ol>
+          <div class="saynote">③ 장면까지 가야 생각이 깊어진다. 거기서 멈추지 말기.</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+render();
+</script>
+
+
+</body></html>
